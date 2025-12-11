@@ -1,0 +1,101 @@
+/* FullCalendar Custom Styles */
+
+.fc {
+  font-family: inherit;
+}
+
+.fc-button {
+  text-transform: capitalize !important;
+  font-weight: 500 !important;
+}
+
+.fc-button-primary {
+  background-color: hsl(var(--primary)) !important;
+  border-color: hsl(var(--primary)) !important;
+}
+
+.fc-button-primary:hover {
+  background-color: hsl(var(--primary) / 0.9) !important;
+  border-color: hsl(var(--primary) / 0.9) !important;
+}
+
+.fc-button-primary:disabled {
+  opacity: 0.5 !important;
+}
+
+.fc-button-active {
+  background-color: hsl(var(--primary)) !important;
+  border-color: hsl(var(--primary)) !important;
+}
+
+.fc-event {
+  cursor: pointer;
+  border-radius: 4px;
+  font-size: 0.875rem;
+}
+
+.fc-event:hover {
+  opacity: 0.9;
+}
+
+.fc-daygrid-event {
+  padding: 2px 4px;
+  margin: 1px 0;
+}
+
+.fc-timegrid-event {
+  padding: 2px 4px;
+}
+
+.fc-list-event:hover td {
+  background-color: hsl(var(--muted)) !important;
+}
+
+.fc-col-header-cell {
+  background-color: hsl(var(--muted));
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+.fc-daygrid-day-number {
+  font-size: 0.875rem;
+  padding: 4px;
+}
+
+.fc-day-today {
+  background-color: hsl(var(--accent)) !important;
+}
+
+.fc-timegrid-slot-label {
+  font-size: 0.75rem;
+  vertical-align: middle;
+}
+
+.fc-list-day-cushion {
+  background-color: hsl(var(--muted));
+}
+
+.fc-list-event-title,
+.fc-list-event-time {
+  font-size: 0.875rem;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .fc-toolbar-title {
+    font-size: 1.25rem !important;
+  }
+  
+  .fc-button {
+    padding: 0.25rem 0.5rem !important;
+    font-size: 0.875rem !important;
+  }
+  
+  .fc-toolbar-chunk {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+}
