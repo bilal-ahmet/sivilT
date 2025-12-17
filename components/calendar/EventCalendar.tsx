@@ -28,15 +28,57 @@ export function EventCalendar({ events }: EventCalendarProps) {
   const [viewType, setViewType] = useState<'grid' | 'list'>('grid');
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth()); // 0-11
   const [selectedYear] = useState(2025);
-  const [selectedWeek, setSelectedWeek] = useState(0);
+  const [selectedMonthForList, setSelectedMonthForList] = useState(new Date().getMonth()); // 0-11
+  const [weekIndexInMonth, setWeekIndexInMonth] = useState(0); // Week index within the selected month
   
-  // Calculate total weeks in the year
-  const totalWeeks = useMemo(() => {
-    const start = new Date(selectedYear, 0, 1);
-    const end = new Date(selectedYear, 11, 31);
-    const diff = end.getTime() - start.getTime();
-    return Math.ceil(diff / (7 * 24 * 60 * 60 * 1000));
-  }, [selectedYear]);
+  // Get ISO week number for a date
+  const getISOWeek = (date: Date): number => {
+    const tempDate = new Date(date.getTime());
+    tempDate.setHours(0, 0, 0, 0);
+    // Thursday in current week decides the year
+    tempDate.setDate(tempDate.getDate() + 3 - (tempDate.getDay() + 6) % 7);
+    // January 4 is always in week 1
+    const week1 = new Date(tempDate.getFullYear(), 0, 4);
+    // Adjust to Thursday in week 1 and count number of weeks from date to week1
+    return 1 + Math.round(((tempDate.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+  };
+
+  // Get all weeks in a specific month
+  const getWeeksInMonth = (year: number, month: number) => {
+    const weeks: Array<{ start: Date; end: Date; weekNumber: number }> = [];
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    
+    // Find the Monday of the week containing the first day
+    let currentMonday = new Date(firstDay);
+    const dayOfWeek = currentMonday.getDay();
+    const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    currentMonday.setDate(currentMonday.getDate() + diff);
+    
+    // Iterate through all weeks that overlap with this month
+    while (currentMonday <= lastDay) {
+      const weekEnd = new Date(currentMonday);
+      weekEnd.setDate(currentMonday.getDate() + 6);
+      
+      // Only include weeks that have at least one day in the selected month
+      if (weekEnd >= firstDay && currentMonday <= lastDay) {
+        weeks.push({
+          start: new Date(currentMonday),
+          end: weekEnd,
+          weekNumber: getISOWeek(currentMonday)
+        });
+      }
+      
+      currentMonday.setDate(currentMonday.getDate() + 7);
+    }
+    
+    return weeks;
+  };
+
+  // Get weeks for the selected month in list view
+  const weeksInSelectedMonth = useMemo(() => {
+    return getWeeksInMonth(selectedYear, selectedMonthForList);
+  }, [selectedYear, selectedMonthForList]);
 
   const calendarEvents: EventInput[] = events.map((event) => {
     const center = CENTERS[event.center];
@@ -69,39 +111,34 @@ export function EventCalendar({ events }: EventCalendarProps) {
     return new Date(selectedYear, selectedMonth, 1);
   };
 
-  // Get the date for the selected week (Monday-based week)
+  // Get the date for the selected week in list view
   const getSelectedWeekDate = () => {
-    // Start from January 1st
-    const yearStart = new Date(selectedYear, 0, 1);
-    
-    // Find the first Monday of the year (or Jan 1 if it's Monday)
-    const firstDayOfWeek = yearStart.getDay();
-    const daysUntilMonday = firstDayOfWeek === 0 ? 1 : (8 - firstDayOfWeek) % 7;
-    
-    const firstMonday = new Date(selectedYear, 0, 1 + daysUntilMonday);
-    
-    // Add selected weeks
-    const targetDate = new Date(firstMonday);
-    targetDate.setDate(firstMonday.getDate() + (selectedWeek * 7));
-    
-    return targetDate;
+    if (weeksInSelectedMonth.length === 0) {
+      return new Date(selectedYear, selectedMonthForList, 1);
+    }
+    const weekIndex = Math.min(weekIndexInMonth, weeksInSelectedMonth.length - 1);
+    return weeksInSelectedMonth[weekIndex].start;
   };
 
-  // Format week range (Monday-based)
-  const getWeekRange = (weekNum: number) => {
-    const yearStart = new Date(selectedYear, 0, 1);
-    const firstDayOfWeek = yearStart.getDay();
-    const daysUntilMonday = firstDayOfWeek === 0 ? 1 : (8 - firstDayOfWeek) % 7;
+  // Format week range
+  const formatWeekRange = (start: Date, end: Date) => {
+    const startDay = start.getDate();
+    const startMonth = MONTHS[start.getMonth()];
+    const endDay = end.getDate();
+    const endMonth = MONTHS[end.getMonth()];
+    const endYear = end.getFullYear();
     
-    const firstMonday = new Date(selectedYear, 0, 1 + daysUntilMonday);
-    
-    const weekStart = new Date(firstMonday);
-    weekStart.setDate(firstMonday.getDate() + (weekNum * 7));
-    
-    const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekStart.getDate() + 6);
-    
-    return `${weekStart.getDate()} ${MONTHS[weekStart.getMonth()]} - ${weekEnd.getDate()} ${MONTHS[weekEnd.getMonth()]}`;
+    if (start.getMonth() === end.getMonth()) {
+      return `${startDay} - ${endDay} ${endMonth} ${endYear}`;
+    } else {
+      return `${startDay} ${startMonth} - ${endDay} ${endMonth} ${endYear}`;
+    }
+  };
+
+  // Handle month change in list view
+  const handleListMonthChange = (month: number) => {
+    setSelectedMonthForList(month);
+    setWeekIndexInMonth(0); // Reset to first week of the month
   };
 
   return (
@@ -148,29 +185,62 @@ export function EventCalendar({ events }: EventCalendarProps) {
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-lg border p-4">
-          <div className="flex items-center justify-between gap-4">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setSelectedWeek(Math.max(0, selectedWeek - 1))}
-              disabled={selectedWeek === 0}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <div className="flex-1 text-center">
-              <div className="font-semibold">Hafta {selectedWeek + 1}</div>
-              <div className="text-sm text-muted-foreground">{getWeekRange(selectedWeek)}</div>
+        <div className="space-y-4">
+          {/* Month Selector for List View */}
+          <div className="bg-white rounded-lg border p-4">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-semibold text-lg">Ay Seçin</h3>
+              <span className="text-sm text-muted-foreground">{selectedYear}</span>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setSelectedWeek(Math.min(totalWeeks - 1, selectedWeek + 1))}
-              disabled={selectedWeek >= totalWeeks - 1}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+              {MONTHS.map((month, index) => (
+                <Button
+                  key={index}
+                  variant={selectedMonthForList === index ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => handleListMonthChange(index)}
+                  className="w-full"
+                >
+                  {month}
+                </Button>
+              ))}
+            </div>
           </div>
+
+          {/* Week Selector */}
+          {weeksInSelectedMonth.length > 0 && (
+            <div className="bg-white rounded-lg border p-4">
+              <div className="flex items-center justify-between gap-4">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setWeekIndexInMonth(Math.max(0, weekIndexInMonth - 1))}
+                  disabled={weekIndexInMonth === 0}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <div className="flex-1 text-center">
+                  <div className="font-semibold">
+                    Hafta {weeksInSelectedMonth[weekIndexInMonth].weekNumber}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    {formatWeekRange(
+                      weeksInSelectedMonth[weekIndexInMonth].start,
+                      weeksInSelectedMonth[weekIndexInMonth].end
+                    )}
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setWeekIndexInMonth(Math.min(weeksInSelectedMonth.length - 1, weekIndexInMonth + 1))}
+                  disabled={weekIndexInMonth >= weeksInSelectedMonth.length - 1}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -179,7 +249,7 @@ export function EventCalendar({ events }: EventCalendarProps) {
         <FullCalendar
           plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
           initialView={viewType === 'grid' ? 'dayGridMonth' : 'listWeek'}
-          key={`${viewType}-${selectedMonth}-${selectedWeek}`}
+          key={`${viewType}-${selectedMonth}-${selectedMonthForList}-${weekIndexInMonth}`}
           initialDate={viewType === 'grid' ? getSelectedMonthDate() : getSelectedWeekDate()}
           locale={trLocale}
           events={calendarEvents}
