@@ -69,23 +69,37 @@ export function EventCalendar({ events }: EventCalendarProps) {
     return new Date(selectedYear, selectedMonth, 1);
   };
 
-  // Get the date for the selected week
+  // Get the date for the selected week (Monday-based week)
   const getSelectedWeekDate = () => {
-    const start = new Date(selectedYear, 0, 1);
-    const firstDay = start.getDay();
-    const daysToAdd = selectedWeek * 7 - firstDay;
-    const weekStart = new Date(selectedYear, 0, 1 + daysToAdd);
-    return weekStart;
+    // Start from January 1st
+    const yearStart = new Date(selectedYear, 0, 1);
+    
+    // Find the first Monday of the year (or Jan 1 if it's Monday)
+    const firstDayOfWeek = yearStart.getDay();
+    const daysUntilMonday = firstDayOfWeek === 0 ? 1 : (8 - firstDayOfWeek) % 7;
+    
+    const firstMonday = new Date(selectedYear, 0, 1 + daysUntilMonday);
+    
+    // Add selected weeks
+    const targetDate = new Date(firstMonday);
+    targetDate.setDate(firstMonday.getDate() + (selectedWeek * 7));
+    
+    return targetDate;
   };
 
-  // Format week range
+  // Format week range (Monday-based)
   const getWeekRange = (weekNum: number) => {
-    const start = new Date(selectedYear, 0, 1);
-    const firstDay = start.getDay();
-    const daysToAdd = weekNum * 7 - firstDay;
-    const weekStart = new Date(selectedYear, 0, 1 + daysToAdd);
+    const yearStart = new Date(selectedYear, 0, 1);
+    const firstDayOfWeek = yearStart.getDay();
+    const daysUntilMonday = firstDayOfWeek === 0 ? 1 : (8 - firstDayOfWeek) % 7;
+    
+    const firstMonday = new Date(selectedYear, 0, 1 + daysUntilMonday);
+    
+    const weekStart = new Date(firstMonday);
+    weekStart.setDate(firstMonday.getDate() + (weekNum * 7));
+    
     const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekEnd.getDate() + 6);
+    weekEnd.setDate(weekStart.getDate() + 6);
     
     return `${weekStart.getDate()} ${MONTHS[weekStart.getMonth()]} - ${weekEnd.getDate()} ${MONTHS[weekEnd.getMonth()]}`;
   };
