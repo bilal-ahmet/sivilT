@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useEventStore } from '@/lib/stores/eventStore';
 import { EventForm } from '@/components/events/EventForm';
+import { EventRating } from '@/components/events/EventRating';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -34,7 +35,7 @@ import {
 export default function EventDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const { getEventById, deleteEvent, loadEvents } = useEventStore();
+  const { getEventById, deleteEvent, loadEvents, addRating } = useEventStore();
   const [event, setEvent] = useState(getEventById(params.id as string));
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -233,6 +234,19 @@ export default function EventDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Event Rating Section */}
+      <div className="mt-6">
+        <EventRating
+          eventId={event.id}
+          ratings={event.ratings}
+          onAddRating={(rating) => {
+            addRating(event.id, rating);
+            const updatedEvent = getEventById(params.id as string);
+            setEvent(updatedEvent);
+          }}
+        />
+      </div>
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>

@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { CenterBadge } from '@/components/shared/CenterBadge';
 import { Badge } from '@/components/ui/badge';
 import { dateUtils } from '@/lib/utils/dateUtils';
-import { Calendar, Clock, Building2, User, Mail, Phone } from 'lucide-react';
+import { Calendar, Clock, Building2, User, Mail, Phone, Star } from 'lucide-react';
 
 interface EventCardProps {
   event: Event;
@@ -59,9 +59,17 @@ export function EventCard({ event }: EventCardProps) {
             )}
 
             <div className="pt-3 border-t mt-3">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <User className="h-3 w-3" />
-                <span>{event.contactPerson.name}</span>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <User className="h-3 w-3" />
+                  <span>{event.contactPerson.name}</span>
+                </div>
+                {event.averageRating && (
+                  <div className="flex items-center gap-1 text-xs font-medium">
+                    <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                    <span>{event.averageRating.toFixed(1)}</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>

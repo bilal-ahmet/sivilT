@@ -34,6 +34,8 @@ export interface Event {
   status: EventStatus;
   createdAt: string;
   updatedAt: string;
+  ratings?: EventRating[];
+  averageRating?: number;
 }
 
 export interface CenterInfo {
@@ -70,4 +72,14 @@ export interface EventFormData {
 export interface ConflictingEvent {
   event: Event;
   overlaps: boolean;
+}
+
+export interface EventRating {
+  id: string;
+  eventId: string;
+  rating: number; // 1-5 stars
+  comment?: string;
+  raterName: string;
+  raterEmail: string;
+  createdAt: string;
 }

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Event, FilterOptions, CenterLocation, OrganizationType } from '@/lib/types';
+import { Event, FilterOptions, CenterLocation, OrganizationType, EventRating } from '@/lib/types';
 import { storage } from '@/lib/utils/storage';
 
 interface EventStore {
@@ -16,6 +16,7 @@ interface EventStore {
   setFilters: (filters: Partial<FilterOptions>) => void;
   clearFilters: () => void;
   getFilteredEvents: () => Event[];
+  addRating: (eventId: string, rating: Omit<EventRating, 'id' | 'createdAt'>) => void;
 }
 
 const defaultFilters: FilterOptions = {
@@ -105,5 +106,27 @@ export const useEventStore = create<EventStore>((set, get) => ({
 
       return true;
     });
+  },
+
+  addRating: (eventId: string, ratingData: Omit<EventRating, 'id' | 'createdAt'>) => {
+    const event = get().getEventById(eventId);
+    if (!event) return;
+
+    const newRating: EventRating = {
+      ...ratingData,
+      id: `rating-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      createdAt: new Date().toISOString(),
+    };
+
+    const ratings = [...(event.ratings || []), newRating];
+    const averageRating = ratings.reduce((sum, r) => sum + r.rating, 0) / ratings.length;
+
+    const updatedEvent: Event = {
+      ...event,
+      ratings,
+      averageRating,
+    };
+
+    get().updateEvent(eventId, updatedEvent);
   },
 }));
